@@ -1,79 +1,152 @@
-private const string PaymentPageBaseUrl = "https://anilsjansevakendra-star.github.io/anil-janseva-pay/";
-private const string ShopUpiId = "7008898043@ybl";
-
-private void button2_Click(object? sender, EventArgs e)
-{
-    CalculateAll();
-
-    string phone = textBox5.Text.Trim();
-    string name = textBox2.Text.Trim();
-    string txId = textBox1.Text.Trim();
-
-    decimal totalBill = ParseDec(_txtCollect);
-    decimal totalRecv = ParseDec(_txtTotalReceived);
-    decimal totalRet = _retUpiAmt.Sum(tb => ParseDec(tb)) + _retCashAmt.Sum(tb => ParseDec(tb));
-    decimal netPaid = Math.Max(0m, totalRecv - totalRet);
-    decimal dueAmount = Math.Max(0m, totalBill - netPaid);
-
-    if (dueAmount <= 0m)
-    {
-        MessageBox.Show("There is no due amount pending on this bill.", "No Due Amount", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        return;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pay ANIL JAN SEVA KENDRA AND CYBER CAFE</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f3f4f6;
+      color: #111827;
+      margin: 0;
+      padding: 16px;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-
-    string digits = DigitsOnly(phone);
-    if (digits.Length < 10)
-    {
-        MessageBox.Show("Please enter a valid 10-digit mobile number first.", "Invalid Phone", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        textBox5.Focus();
-        return;
+    .card {
+      background: #ffffff;
+      max-width: 400px;
+      width: 100%;
+      border-radius: 16px;
+      padding: 24px 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      text-align: center;
     }
-
-    if (digits.Length == 10)
-        digits = "91" + digits;
-    else if (digits.StartsWith("0") && digits.Length == 11)
-        digits = "91" + digits.Substring(1);
-
-    var services = new List<string>();
-    for (int i = 0; i < 10; i++)
-    {
-        string srv = _srvCb[i].Text.Trim();
-        if (!string.IsNullOrWhiteSpace(srv) && srv != "-- Select Service --" && ParseDec(_qtyTb[i]) > 0)
-            services.Add(srv);
+    h1 {
+      font-size: 19px;
+      margin: 0 0 6px;
+      line-height: 1.3;
     }
-
-    string greetingName = string.IsNullOrWhiteSpace(name) ? "Valued Customer" : name;
-    string serviceSummary = services.Count > 0 ? string.Join(", ", services) : "CSC / Cyber Cafe Services";
-    string amountStr = dueAmount.ToString("0.00", CultureInfo.InvariantCulture);
-
-    string baseUrl = PaymentPageBaseUrl.TrimEnd('/');
-    string clickablePayLink =
-        $"{baseUrl}/?am={amountStr}&tn={Uri.EscapeDataString($"Bill {txId}")}";
-
-    string message =
-        $"Namaste *{greetingName}*,\n\n" +
-        $"Thank you for visiting *ANIL JAN SEVA KENDRA AND CYBER CAFE*! 🙏\n" +
-        $"📋 *Services:* {serviceSummary}\n" +
-        $"🧾 *Bill Ref:* {txId}\n" +
-        $"💰 *Amount Due:* *₹{amountStr}*\n\n" +
-        $"👉 *Click here to pay via any UPI app:*\n" +
-        $"{clickablePayLink}\n\n" +
-        $"🔹 *UPI ID:* `{ShopUpiId}`\n" +
-        $"🏦 *SBI A/c:* *{ShopSbiAccountNumber}* | *IFSC:* *{ShopSbiIfscCode}*\n\n" +
-        $"Once paid, we will confirm your receipt right away. Thank you! 🌟";
-
-    try
-    {
-        string waUrl = $"https://wa.me/{digits}?text={Uri.EscapeDataString(message)}";
-        Process.Start(new ProcessStartInfo
-        {
-            FileName = waUrl,
-            UseShellExecute = true
-        });
-        UpdateParentStatus($"WhatsApp payment link opened for {phone} (Due: ₹{amountStr}).");
+    .ref {
+      font-size: 13px;
+      color: #6b7280;
+      margin-bottom: 16px;
+      word-break: break-word;
     }
-    catch (Exception ex)
-    {
-        MessageBox.Show($"Could not open WhatsApp:\n{ex.Message}", "WhatsApp Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+    .amount {
+      font-size: 34px;
+      font-weight: 800;
+      color: #059669;
+      margin: 10px 0 18px;
     }
-}
+    .btn {
+      display: block;
+      background: #16a34a;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 14px 18px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+    .btn:active {
+      background: #15803d;
+    }
+    .copy-btn {
+      width: 100%;
+      background: #eef2ff;
+      color: #1e3a8a;
+      border: 1px solid #c7d2fe;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-bottom: 16px;
+    }
+    .details {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #374151;
+    }
+    .status {
+      font-size: 12px;
+      color: #047857;
+      min-height: 18px;
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>ANIL JAN SEVA KENDRA AND CYBER CAFE</h1>
+    <div class="ref" id="billRef">Bill Payment</div>
+    <div class="amount" id="amountText">₹0.00</div>
+
+    <a id="payLink" class="btn" href="#">Click Here to Pay via UPI App</a>
+    <div class="status" id="statusMsg"></div>
+    <button type="button" class="copy-btn" id="copyUpiBtn">Copy UPI ID (7008898043@ybl)</button>
+
+    <div class="details">
+      <strong>UPI ID:</strong> <code id="upiIdText">7008898043@ybl</code><br />
+      <strong>SBI Account:</strong> <strong>45645845373</strong><br />
+      <strong>IFSC Code:</strong> <strong>SBIN0001224</strong>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const upiId = "7008898043@ybl";
+      const payeeName = "ANIL JAN SEVA KENDRA AND CYBER CAFE";
+      const params = new URLSearchParams(window.location.search);
+
+      const rawAmount = parseFloat(params.get("am") || "0");
+      const hasAmount = !Number.isNaN(rawAmount) && rawAmount > 0;
+      const formattedAmount = hasAmount ? rawAmount.toFixed(2) : "0.00";
+      const note = (params.get("tn") || "CSC / Cyber Cafe Bill").trim();
+
+      document.getElementById("billRef").textContent = note;
+      document.getElementById("amountText").textContent = "₹" + formattedAmount;
+
+      let upiUri =
+        "upi://pay?pa=" + encodeURIComponent(upiId) +
+        "&pn=" + encodeURIComponent(payeeName) +
+        "&cu=INR" +
+        "&tn=" + encodeURIComponent(note);
+
+      if (hasAmount) {
+        upiUri += "&am=" + encodeURIComponent(formattedAmount);
+      }
+
+      const payLink = document.getElementById("payLink");
+      payLink.href = upiUri;
+
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobile && hasAmount) {
+        setTimeout(function () {
+          window.location.href = upiUri;
+        }, 350);
+      }
+
+      document.getElementById("copyUpiBtn").addEventListener("click", async function () {
+        const statusEl = document.getElementById("statusMsg");
+        try {
+          await navigator.clipboard.writeText(upiId);
+          statusEl.textContent = "UPI ID copied to clipboard.";
+        } catch (_) {
+          statusEl.textContent = "Select and copy UPI ID: " + upiId;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
